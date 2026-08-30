@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bingo</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: #f4f1ea;
+    color: #222;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    text-align: center;
+    margin: 0 0 24px;
+    color: #d4562e;
+  }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: #444;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 16px;
+    border: 1.5px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    outline: none;
+    background: #fafafa;
+  }
+  input[type="text"]:focus {
+    border-color: #d4562e;
+    background: #fff;
+  }
+  #room-code { text-transform: uppercase; letter-spacing: 1px; }
+
+  button {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 16px;
+    transition: transform 0.05s ease, background 0.15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.6; cursor: default; }
+
+  .btn-primary {
+    background: #d4562e;
+    color: #fff;
+    width: 100%;
+  }
+  .btn-primary:hover:not(:disabled) { background: #b8451f; }
+
+  .btn-secondary {
+    background: #efe9dd;
+    color: #444;
+    white-space: nowrap;
+  }
+  .btn-secondary:hover:not(:disabled) { background: #e2dac9; }
+
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; margin-bottom: 0; }
+
+  .error-text {
+    font-size: 13px;
+    color: #c0392b;
+    min-height: 16px;
+    margin: 4px 0 12px;
+  }
+
+  #game-screen { display: none; }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .top-bar .label { font-size: 12px; color: #888; margin: 0; }
+  .top-bar .value { font-size: 18px; font-weight: 700; margin: 2px 0 0; }
+  .top-bar .right { text-align: right; }
+
+  #bingo-banner {
+    display: none;
+    background: #2f9e5c;
+    color: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 16px;
+    letter-spacing: 0.5px;
+  }
+  #bingo-banner button {
+    display: block;
+    margin: 10px auto 0;
+    background: #fff;
+    color: #2f9e5c;
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+
+  .caller-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f4f1ea;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+  }
+  .caller-box .label { font-size: 12px; color: #888; margin: 0 0 2px; }
+  #last-called {
+    font-size: 30px;
+    font-weight: 800;
+    margin: 0;
+    color: #d4562e;
+  }
+
+  #card-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 0 auto 20px;
+  }
+  .col-header {
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: #d4562e;
+    padding-bottom: 4px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1.5px solid #e5e0d3;
+    background: #fbfaf7;
+    color: #333;
+    user-select: none;
+  }
+  .cell.marked {
+    background: #d4562e;
+    color: #fff;
+    border-color: #d4562e;
+  }
+  .cell.win-cell {
+    background: #2f9e5c;
+    border-color: #1f7a45;
+    box-shadow: 0 0 0 3px rgba(47,158,92,0.35);
+  }
+  .cell.free {
+    background: #efe9dd;
+    color: #999;
+    font-size: 11px;
+  }
+
+  #called-count { font-size: 13px; color: #888; margin: 0 0 8px; }
+  #called-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #efe9dd;
+    color: #555;
+  }
+  .chip.latest { background: #d4562e; color: #fff; }
+
+  .hint { font-size: 12px; color: #999; text-align: center; margin-top: 14px; }
+
+  #room-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+  }
+  .room-num {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1.5px solid #e5e0d3;
+    background: #fbfaf7;
+    color: #555;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.05s ease, background 0.15s ease;
+  }
+  .room-num:hover { background: #f4ead9; border-color: #e8a13a; }
+  .room-num:active { transform: scale(0.9); }
+
+  .tier-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border: 1.5px solid #e5e0d3;
+    background: #fbfaf7;
+    border-radius: 10px;
+  }
+  .tier-btn:hover { border-color: #e8a13a; background: #f4ead9; }
+  .tier-name { font-size: 16px; font-weight: 700; color: #222; }
+  .tier-desc { font-size: 13px; color: #888; margin-top: 2px; }
+  .tier-btn.tier-vip .tier-name { color: #b8451f; }
+  .tier-btn.tier-vvip .tier-name { color: #8a2be2; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Bingo</h1>
+
+  <div id="tier-screen" class="card">
+    <label>Choose your room tier</label>
+    <p class="hint" style="margin: -4px 0 14px; text-align: left;">This decides which set of rooms you'll see next.</p>
+    <div id="tier-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+  </div>
+
+  <div id="join-screen" class="card" style="display: none;">
+    <label>Pick a room number</label>
+    <p class="hint" style="margin: -4px 0 10px; text-align: left;">Everyone who picks the same number lands in the same room.</p>
+    <p id="join-error" class="error-text"></p>
+    <div id="room-picker-grid"></div>
+  </div>
+
+  <div id="game-screen">
+    <div class="top-bar">
+      <div>
+        <p class="label">Room</p>
+        <p class="value" id="room-label"></p>
+      </div>
+      <div>
+        <p class="label">Players here</p>
+        <p class="value" id="player-count-label">1</p>
+      </div>
+      <div class="right">
+        <p class="label">Playing as</p>
+        <p class="value" id="player-label"></p>
+      </div>
+    </div>
+
+    <div id="bingo-banner">
+      <div id="bingo-banner-text">🎉 Bingo!</div>
+      <button type="button" id="new-round-btn">Start new round</button>
+    </div>
+
+    <div class="caller-box">
+      <div>
+        <p class="label">Last called</p>
+        <p id="last-called">—</p>
+      </div>
+      <div style="text-align: right;">
+        <p class="label">Next call in</p>
+        <p id="next-in" style="font-size: 20px; font-weight: 700; margin: 2px 0 0; color: #888;">2s</p>
+      </div>
+    </div>
+
+    <div id="card-grid"></div>
+
+    <div>
+      <p id="called-count">0 numbers called</p>
+      <div id="called-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const RANGES = [[1,15],[16,30],[31,45],[46,60],[61,75]];
+  const LETTERS = ['B','I','N','G','O'];
+
+  const CALL_INTERVAL_MS = 2000;
+  const PRESENCE_INTERVAL_MS = 3000;
+  const PRESENCE_TIMEOUT_MS = 9000;
+
+  const TIERS = [
+    { id: 'common', name: 'Common', desc: 'Open rooms, standard play.', bet: '10 birr' },
+    { id: 'vip', name: 'VIP', desc: 'Smaller crowd, faster games.', bet: '50 birr' },
+    { id: 'vvip', name: 'VVIP', desc: 'The exclusive room set.', bet: '100 birr' }
+  ];
+
+  let selectedTier = '';
+  let roomCode = '';
+  let playerId = 'p-' + Math.random().toString(36).slice(2, 9);
+  let playerName = 'Player-' + playerId.slice(2, 6).toUpperCase();
+  let card = null;
+  let calledNumbers = [];
+  let lastUpdatedAt = 0;
+  let winner = null;
+  let pollTimer = null;
+  let presenceTimer = null;
+  let bingoShown = false;
+  let winClaimInFlight = false;
+  let callInFlight = false;
+
+  const tierScreen = document.getElementById('tier-screen');
+  const joinScreen = document.getElementById('join-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const joinError = document.getElementById('join-error');
+
+  function randInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function renderTierList() {
+    const listEl = document.getElementById('tier-list');
+    listEl.innerHTML = '';
+    TIERS.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tier-btn tier-' + t.id;
+      btn.innerHTML = '<span class="tier-name">' + t.name + '</span><span class="tier-desc">' + t.desc + '</span>';
+      btn.addEventListener('click', function() { chooseTier(t.id); });
+      listEl.appendChild(btn);
+    });
+  }
+
+  function chooseTier(tierId) {
+    selectedTier = tierId;
+    tierScreen.style.display = 'none';
+    joinScreen.style.display = 'block';
+  }
+
+  function renderRoomPicker() {
+    const gridEl = document.getElementById('room-picker-grid');
+    gridEl.innerHTML = '';
+    for (let n = 1; n <= 100; n++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'room-num';
+      btn.textContent = n;
+      btn.addEventListener('click', function() { pickRoom(n); });
+      gridEl.appendChild(btn);
+    }
+  }
+
+  function generateCard() {
+    const cols = RANGES.map(([lo, hi]) => {
+      const pool = [];
+      for (let n = lo; n <= hi; n++) pool.push(n);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = randInt(0, i);
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 5);
+    });
+    const grid = [];
+    for (let row = 0; row < 5; row++) {
+      const rowVals = [];
+      for (let col = 0; col < 5; col++) {
+        if (row === 2 && col === 2) rowVals.push('FREE');
+        else rowVals.push(cols[col][row]);
+      }
+      grid.push(rowVals);
+    }
+    return grid;
+  }
+
+  function letterFor(n) {
+    if (n <= 15) return 'B';
+    if (n <= 30) return 'I';
+    if (n <= 45) return 'N';
+    if (n <= 60) return 'G';
+    return 'O';
+  }
+
+  function renderCard() {
+    const gridEl = document.getElementById('card-grid');
+    gridEl.innerHTML = '';
+    const winCells = (winner === playerName) ? getWinningCells() : new Set();
+    LETTERS.forEach(l => {
+      const h = document.createElement('div');
+      h.className = 'col-header';
+      h.textContent = l;
+      gridEl.appendChild(h);
+    });
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        const val = card[row][col];
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (val === 'FREE') {
+          cell.classList.add('free', 'marked');
+          cell.textContent = 'FREE';
+        } else {
+          cell.textContent = val;
+          if (calledNumbers.includes(val)) cell.classList.add('marked');
+        }
+        if (winCells.has(row + '-' + col)) cell.classList.add('win-cell');
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function isMarked(row, col) {
+    const val = card[row][col];
+    return val === 'FREE' || calledNumbers.includes(val);
+  }
+
+  function getWinningCells() {
+    const cells = new Set();
+    for (let row = 0; row < 5; row++) {
+      let all = true;
+      for (let col = 0; col < 5; col++) if (!isMarked(row, col)) all = false;
+      if (all) for (let col = 0; col < 5; col++) cells.add(row + '-' + col);
+    }
+    for (let col = 0; col < 5; col++) {
+      let all = true;
+      for (let row = 0; row < 5; row++) if (!isMarked(row, col)) all = false;
+      if (all) for (let row = 0; row < 5; row++) cells.add(row + '-' + col);
+    }
+    let diag1 = true, diag2 = true;
+    for (let i = 0; i < 5; i++) {
+      if (!isMarked(i, i)) diag1 = false;
+      if (!isMarked(i, 4 - i)) diag2 = false;
+    }
+    if (diag1) for (let i = 0; i < 5; i++) cells.add(i + '-' + i);
+    if (diag2) for (let i = 0; i < 5; i++) cells.add(i + '-' + (4 - i));
+    return cells;
+  }
+
+  function checkBingo() {
+    for (let row = 0; row < 5; row++) {
+      let all = true;
+      for (let col = 0; col < 5; col++) if (!isMarked(row, col)) all = false;
+      if (all) return true;
+    }
+    for (let col = 0; col < 5; col++) {
+      let all = true;
+      for (let row = 0; row < 5; row++) if (!isMarked(row, col)) all = false;
+      if (all) return true;
+    }
+    let diag1 = true, diag2 = true;
+    for (let i = 0; i < 5; i++) {
+      if (!isMarked(i, i)) diag1 = false;
+      if (!isMarked(i, 4 - i)) diag2 = false;
+    }
+    return diag1 || diag2;
+  }
+
+  function renderCalled() {
+    const countEl = document.getElementById('called-count');
+    countEl.textContent = calledNumbers.length + (calledNumbers.length === 1 ? ' number called' : ' numbers called');
+
+    const last = calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : null;
+    document.getElementById('last-called').textContent = last ? (letterFor(last) + '-' + last) : '—';
+
+    const listEl = document.getElementById('called-list');
+    listEl.innerHTML = '';
+    calledNumbers.slice().reverse().forEach((n, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (idx === 0 ? ' latest' : '');
+      chip.textContent = letterFor(n) + n;
+      listEl.appendChild(chip);
+    });
+  }
+
+  function maybeShowBingo() {
+    const banner = document.getElementById('bingo-banner');
+    const bannerText = document.getElementById('bingo-banner-text');
+    const newRoundBtn = document.getElementById('new-round-btn');
+
+    if (winner) {
+      banner.style.display = 'block';
+      bannerText.textContent = (winner === playerName) ? '🎉 You win!' : '🎉 ' + winner + ' wins!';
+      newRoundBtn.style.display = 'block';
+      return;
+    }
+
+    if (checkBingo() && !bingoShown) {
+      bingoShown = true;
+      claimWin();
+    }
+    if (!checkBingo()) bingoShown = false;
+  }
+
+  function roomKey() {
+    return 'bingo-room-' + selectedTier + '-' + roomCode;
+  }
+
+  function rosterKey() {
+    return 'bingo-roster-' + selectedTier + '-' + roomCode;
+  }
+
+  async function updatePresence() {
+    try {
+      let roster = {};
+      try {
+        const res = await window.storage.get(rosterKey(), true);
+        if (res && res.value) roster = JSON.parse(res.value);
+      } catch (e) {}
+
+      const now = Date.now();
+      roster[playerId] = { name: playerName, lastSeen: now };
+      Object.keys(roster).forEach(id => {
+        if (now - (roster[id].lastSeen || 0) > PRESENCE_TIMEOUT_MS) delete roster[id];
+      });
+
+      await window.storage.set(rosterKey(), JSON.stringify(roster), true);
+      const countEl = document.getElementById('player-count-label');
+      if (countEl) countEl.textContent = Object.keys(roster).length;
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+  }
+
+  function startPresence() {
+    if (presenceTimer) clearInterval(presenceTimer);
+    updatePresence();
+    presenceTimer = setInterval(updatePresence, PRESENCE_INTERVAL_MS);
+  }
+
+  async function loadRoomState() {
+    try {
+      const res = await window.storage.get(roomKey(), true);
+      if (res && res.value) {
+        const data = JSON.parse(res.value);
+        calledNumbers = data.calledNumbers || [];
+        lastUpdatedAt = data.updatedAt || 0;
+        winner = data.winner || null;
+      } else {
+        calledNumbers = [];
+        lastUpdatedAt = 0;
+        winner = null;
+      }
+    } catch (e) {
+      calledNumbers = [];
+      lastUpdatedAt = 0;
+      winner = null;
+    }
+    renderCard();
+    renderCalled();
+    maybeShowBingo();
+  }
+
+  async function claimWin() {
+    if (winClaimInFlight || winner) return;
+    winClaimInFlight = true;
+    try {
+      let data = { calledNumbers: calledNumbers, updatedAt: lastUpdatedAt, winner: null };
+      try {
+        const res = await window.storage.get(roomKey(), true);
+        if (res && res.value) data = JSON.parse(res.value);
+      } catch (e) {}
+
+      if (!data.winner) {
+        data.winner = playerName;
+        data.wonAt = Date.now();
+        await window.storage.set(roomKey(), JSON.stringify(data), true);
+      }
+      winner = data.winner;
+      renderCard();
+      renderCalled();
+      maybeShowBingo();
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+    winClaimInFlight = false;
+  }
+
+  async function startNewRound() {
+    try {
+      await window.storage.set(roomKey(), JSON.stringify({ calledNumbers: [], updatedAt: Date.now(), winner: null }), true);
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+    card = generateCard();
+    calledNumbers = [];
+    winner = null;
+    bingoShown = false;
+    document.getElementById('bingo-banner').style.display = 'none';
+    renderCard();
+    renderCalled();
+  }
+
+  async function callNextNumber() {
+    if (callInFlight || winner) return;
+    callInFlight = true;
+    try {
+      let current = [];
+      try {
+        const res = await window.storage.get(roomKey(), true);
+        if (res && res.value) {
+          const data = JSON.parse(res.value);
+          current = data.calledNumbers || [];
+          lastUpdatedAt = data.updatedAt || 0;
+          winner = data.winner || null;
+        }
+      } catch (e) {}
+
+      if (winner) { callInFlight = false; renderCard(); renderCalled(); maybeShowBingo(); return; }
+      if (Date.now() - lastUpdatedAt < CALL_INTERVAL_MS) {
+        calledNumbers = current;
+        callInFlight = false;
+        return;
+      }
+      if (current.length >= 75) { callInFlight = false; return; }
+
+      const remaining = [];
+      for (let n = 1; n <= 75; n++) if (!current.includes(n)) remaining.push(n);
+      const next = remaining[randInt(0, remaining.length - 1)];
+      const updated = current.concat([next]);
+      const now = Date.now();
+
+      await window.storage.set(roomKey(), JSON.stringify({ calledNumbers: updated, updatedAt: now, winner: null }), true);
+      calledNumbers = updated;
+      lastUpdatedAt = now;
+      renderCard();
+      renderCalled();
+      maybeShowBingo();
+    } catch (e) {
+      console.error('Storage error', e);
+    }
+    callInFlight = false;
+  }
+
+  function updateCountdown() {
+    const el = document.getElementById('next-in');
+    if (!el) return;
+    if (winner) { el.textContent = 'Game over'; return; }
+    const remaining = Math.max(0, CALL_INTERVAL_MS - (Date.now() - lastUpdatedAt));
+    el.textContent = Math.ceil(remaining / 1000) + 's';
+  }
+
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async function() {
+      await loadRoomState();
+      await callNextNumber();
+      updateCountdown();
+    }, 700);
+  }
+
+  async function pickRoom(n) {
+    joinError.textContent = '';
+
+    roomCode = String(n);
+    card = generateCard();
+    winner = null;
+    bingoShown = false;
+
+    joinScreen.style.display = 'none';
+    gameScreen.style.display = 'block';
+    document.getElementById('room-label').textContent = TIERS.find(t => t.id === selectedTier).name + ' · ' + roomCode;
+    document.getElementById('player-label').textContent = playerName;
+
+    await loadRoomState();
+    startPolling();
+    startPresence();
+  }
+
+  document.getElementById('new-round-btn').addEventListener('click', startNewRound);
+
+  renderTierList();
+  renderRoomPicker();
+})();
+</script>
+</body>
+</html>
